@@ -22,6 +22,7 @@ All notable changes to this project are recorded here.
 
 ### Fixed
 
+- regllm evaluate rejects a prediction whose answer has an unsupported shape instead of scoring its repr or an empty string.
 - Record validation rejects whitespace-only model names after `llm:` (#225).
 - Record validation rejects boolean difficulty values instead of accepting True as difficulty 1 (#224).
 - `--law-text-ships` preserves law sentences starting with "Added", "Amended", "Replaced", "Inserted" or "Substituted" unless the word is followed by "by", while continuing to remove amendment notes (#227).

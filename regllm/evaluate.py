@@ -47,15 +47,20 @@ def _field(row: dict[str, Any], keys: tuple[str, ...], what: str, lineno: int) -
     raise RegllmError(f"prediction {lineno}: no {what} field (expected one of {', '.join(keys)})")
 
 
-def _answer_text(value: Any) -> str:
+def _answer_text(value: Any, lineno: int | None = None) -> str:
     if isinstance(value, str):
         return value
+    prefix = f"prediction {lineno}: " if lineno is not None else ""
     if isinstance(value, list):
         if all(
             isinstance(part, dict) and "role" not in part and ("type" in part or "text" in part)
             for part in value
         ):
             return response_text({"content": value})
+        if not all(isinstance(m, dict) and "role" in m and "content" in m for m in value):
+            raise RegllmError(
+                f"{prefix}unsupported answer shape (expected chat messages or content parts)"
+            )
         # Without an assistant turn, response_text falls back to the last message,
         # which would score the prompt as if the model had written it.
         if not any(isinstance(m, dict) and m.get("role") == "assistant" for m in value):
@@ -66,6 +71,7 @@ def _answer_text(value: Any) -> str:
             return response_text(value)
         if "text" in value:
             return response_text({"content": value})
+        raise RegllmError(f"{prefix}unsupported answer shape (expected content or text)")
     return str(value)
 
 
@@ -101,7 +107,7 @@ def evaluate(
         if rid in seen:
             raise RegllmError(f"prediction {lineno}: duplicate answer for {rid!r}")
         seen.add(rid)
-        answer = _answer_text(_field(row, ANSWER_KEYS, "answer", lineno))
+        answer = _answer_text(_field(row, ANSWER_KEYS, "answer", lineno), lineno)
         grades[record.task].append(grade(record, answer, verdict_gate=verdict_gate))
     if not seen:
         raise RegllmError("no predictions to score")
